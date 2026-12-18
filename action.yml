@@ -152,57 +152,67 @@ runs:
     - name: Commit changes for issue
       if: ${{ inputs.mode == 'issue' }}
       shell: bash
+      env:
+        ISSUE_NUMBER: ${{ inputs.issue-number }}
+        ISSUE_TITLE: ${{ inputs.issue-title }}
       run: |
         git config --global user.name "Claude Code Bot"
         git config --global user.email "claude-code-bot@example.com"
         git add .
-        git commit -m "Changes from issue #${{ inputs.issue-number }}: ${{ inputs.issue-title }}"
-        
+        git commit -m "Changes from issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}"
+
         git remote set-url origin https://x-access-token:${{ env.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         git push origin ${{ steps.branch.outputs.branch-name }}
-    
+
     - name: Create Pull Request
       if: ${{ inputs.mode == 'issue' }}
       id: create-pr
       uses: actions/github-script@v6
+      env:
+        GH_ISSUE_NUMBER: ${{ inputs.issue-number }}
+        GH_ISSUE_BODY: ${{ inputs.issue-body }}
+        GH_SUMMARY: ${{ steps.run-claude.outputs.summary }}
+        GH_HEAD_BRANCH: ${{ steps.branch.outputs.branch-name }}
+        GH_BASE_BRANCH: ${{ inputs.base-branch }}
       with:
         github-token: ${{ env.GITHUB_TOKEN }}
         script: |
-          const prBody = `
-          ## Changes Summary
-          
-          This PR addresses the code changes requested in issue #${{ inputs.issue-number }}.
-          
-          ### Claude's Summary of Changes
-          
-          ${{ steps.run-claude.outputs.summary }}
-          
-          ### Original Request
-          
-          ${{ inputs.issue-body }}
-          
-          ### Implementation Notes
-          
-          These changes were implemented by Claude Code based on the issue description.
-          Please review the changes and provide feedback by commenting with \`Review: your feedback here\`.
-          `;
-          
+          const issueNumber = Number(process.env.GH_ISSUE_NUMBER);
+          const prBody = [
+            '## Changes Summary',
+            '',
+            `This PR addresses the code changes requested in issue #${issueNumber}.`,
+            '',
+            "### Claude's Summary of Changes",
+            '',
+            process.env.GH_SUMMARY || '',
+            '',
+            '### Original Request',
+            '',
+            process.env.GH_ISSUE_BODY || '',
+            '',
+            '### Implementation Notes',
+            '',
+            'These changes were implemented by Claude Code based on the issue description.',
+            'Please review the changes and provide feedback by commenting with `Review: your feedback here`.'
+          ].join('\n');
+
           const { data: pr } = await github.rest.pulls.create({
             owner: context.repo.owner,
             repo: context.repo.repo,
-            title: `Claude Code changes for issue #${{ inputs.issue-number }}`,
+            title: `Claude Code changes for issue #${issueNumber}`,
             body: prBody,
-            head: '${{ steps.branch.outputs.branch-name }}',
-            base: '${{ inputs.base-branch }}'
+            head: process.env.GH_HEAD_BRANCH,
+            base: process.env.GH_BASE_BRANCH
           });
-          
+
           core.setOutput('pr-number', pr.number);
-          
+
           // Comment on the issue with the PR link
           await github.rest.issues.createComment({
             owner: context.repo.owner,
             repo: context.repo.repo,
-            issue_number: ${{ inputs.issue-number }},
+            issue_number: issueNumber,
             body: `✅ Created PR #${pr.number} with the requested changes: ${pr.html_url}`
           });
     
