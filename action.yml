@@ -117,12 +117,12 @@ runs:
         AWS_REGION: ${{ inputs.aws-region }}
         BEDROCK_CROSS_REGION_INFERENCE: ${{ inputs.use-bedrock == 'true' && inputs.cross-region-inference == 'true' && '1' || '' }}
         DISABLE_PROMPT_CACHING: "1"
+        ISSUE_BODY: ${{ inputs.issue-body }}
       run: |
-        # Extract issue content as prompt
-        ISSUE_BODY="${{ inputs.issue-body }}"
-        
         # Run Claude Code and request a summary
         claude -p "$ISSUE_BODY
+
+        If this issue requests a deployment or a release, deploy the app according to the target specified in DEPLOYMENT.md. Read DEPLOYMENT.md in the repository root first and follow its deployment procedure for the requested target (for example, the macOS host 'macbook', the Windows host 'win11', or both).
 
         After making the changes, please provide a summary of what you did in the following format:
 
@@ -224,12 +224,12 @@ runs:
         AWS_REGION: ${{ inputs.aws-region }}
         BEDROCK_CROSS_REGION_INFERENCE: ${{ inputs.use-bedrock == 'true' && inputs.cross-region-inference == 'true' && '1' || '' }}
         DISABLE_PROMPT_CACHING: "1"
+        REVIEW_FEEDBACK: ${{ inputs.feedback }}
       run: |
-        # Extract review feedback as prompt
-        REVIEW_FEEDBACK="${{ inputs.feedback }}"
-        
         # Run Claude Code with the feedback
-        claude -p "$REVIEW_FEEDBACK" --allowedTools ${{ inputs.allowed-tools }}
+        claude -p "$REVIEW_FEEDBACK
+
+        If this request asks for a deployment or a release, deploy the app according to the target specified in DEPLOYMENT.md. Read DEPLOYMENT.md in the repository root first and follow its deployment procedure for the requested target (for example, the macOS host 'macbook', the Windows host 'win11', or both)." --allowedTools ${{ inputs.allowed-tools }}
         
         # Check if any changes were made
         if [[ -n $(git status --porcelain) ]]; then
