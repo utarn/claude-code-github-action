@@ -128,15 +128,15 @@ runs:
 
         ---SUMMARY---
         [Your summary of changes here, including what files were modified and what changes were made]
-        ---END SUMMARY---" --allowedTools ${{ inputs.allowed-tools }} > claude_output.txt
-        
+        ---END SUMMARY---" --allowedTools ${{ inputs.allowed-tools }} > "${RUNNER_TEMP:-/tmp}/claude_output.txt"
+
         # Check if any changes were made
         if [[ -n $(git status --porcelain) ]]; then
           echo "Changes detected, proceeding with commit"
-          
+
           # Extract Claude's summary
-          if grep -q -- "---SUMMARY---" claude_output.txt; then
-            SUMMARY=$(sed -n '/---SUMMARY---/,/---END SUMMARY---/p' claude_output.txt | grep -v -- "---SUMMARY---" | grep -v -- "---END SUMMARY---")
+          if grep -q -- "---SUMMARY---" "${RUNNER_TEMP:-/tmp}/claude_output.txt"; then
+            SUMMARY=$(sed -n '/---SUMMARY---/,/---END SUMMARY---/p' "${RUNNER_TEMP:-/tmp}/claude_output.txt" | grep -v -- "---SUMMARY---" | grep -v -- "---END SUMMARY---")
             echo "summary<<EOF" >> $GITHUB_OUTPUT
             echo "$SUMMARY" >> $GITHUB_OUTPUT
             echo "EOF" >> $GITHUB_OUTPUT
